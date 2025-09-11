@@ -1,0 +1,77 @@
+buildscript {
+    repositories {
+        maven {
+            url project.properties.artifactoryUri
+            credentials {
+                username project.properties.artifactoryUser
+                password project.properties.artifactoryPassword
+            }
+        }
+        mavenCentral()
+
+    }
+    dependencies {
+        classpath "dph:dph-gradle-tasks:$commonLibVersion"
+    }
+}
+
+
+plugins {
+    id 'com.github.johnrengelman.shadow' version '5.1.0'
+    id 'java'
+}
+
+group 'com.dph'
+version '0.0.1'
+
+sourceCompatibility = 1.11
+
+repositories {
+    maven {
+        url project.properties.artifactoryUri
+        credentials {
+            username project.properties.artifactoryUser
+            password project.properties.artifactoryPassword
+        }
+    }
+    mavenCentral()
+
+}
+
+dependencies {
+    testCompile group: 'junit', name: 'junit', version: '4.12'
+}
+
+shadowJar {
+    zip64 true
+}
+
+jar {
+    manifest {
+        attributes "Main-Class": "com.dph.GCSCopyOperations"
+    }
+
+    from {
+        configurations.compile.collect { it.isDirectory() ? it : zipTree(it) }
+    }
+}
+
+task s3JarUpload(type: com.dph.gradle.S3JarUploader) {
+    dependsOn tasks.clean
+    dependsOn tasks.shadowJar
+}
+
+task gcsJarUpload(type: com.dph.gradle.GCSJarUploader) {
+    dependsOn tasks.clean
+    dependsOn tasks.shadowJar
+}
+
+task uploadFolderContent(type: com.dph.gradle.GCSJarUploader) {
+    folder='e:\\projects\\job\\com.dph-similar-search\\video_similars'
+}
+
+task gcsPublicJarUpload(type: com.dph.gradle.GCSPublicJarUploader) {
+    'E:\\projects\\job\\com.dph-similar-search\\fast-smilar-scripts\\build\\libs'
+    dependsOn tasks.clean
+    dependsOn tasks.shadowJar
+}
